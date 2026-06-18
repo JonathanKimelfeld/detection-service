@@ -46,19 +46,21 @@ Startup fails if `OPENAI_API_KEY` or the model path is missing
 
 ## Authentication
 
-All endpoints except `/health` require an `X-API-Key` header.
+A static API key checked on every request. Not per-user — one key protects the whole service.
 
-Set the key in `.env`:
+Set it in `.env`:
 ```
 API_KEY=your-secret-key
 ```
 
-Then pass it on every request:
+Pass it as a header on every request:
 ```bash
 curl -H "X-API-Key: your-secret-key" http://localhost:8000/policies
 ```
 
-If `API_KEY` is not set, auth is skipped — fine for local dev, not for production.
+- Wrong or missing key → `401`
+- `/health` is open, no key needed
+- If `API_KEY` is unset, auth is skipped (local dev only)
 
 ## API
 

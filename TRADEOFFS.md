@@ -29,8 +29,8 @@ I've addressed rate limiting per policy, but not per client.
 I didn't add an auth layer at this scope, so policy_id is the main identity I'm using.
 using sliding window + token bucket to prevent bursts on the LLM proxy.
 
-**No auth** 
-This I didn't build it. Everything is currently unauthenticated. Would be the first thing to deal with if I had more time
+**Some basic auth** 
+A single static API key checked on every request
 
 **LLM proxy goes down** 
 `/detect` 502s immediately, and `/protect` works only if MiniLM passes the threshold. 
