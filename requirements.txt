@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+openai
+sentence-transformers
+numpy
+python-dotenv
+httpx
+pytest
+pytest-asyncio

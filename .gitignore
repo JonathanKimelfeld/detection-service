@@ -1,0 +1,28 @@
+# Environment — never commit real credentials
+.env
+
+# Database
+*.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+venv_clean/
+
+# Models — large binaries, downloaded on setup
+models/
+
+# Test / coverage artifacts
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Misc
+.DS_Store
