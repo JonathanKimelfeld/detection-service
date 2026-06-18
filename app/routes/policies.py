@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import CacheEntry, Policy
 from app.db.session import get_db
+from app.dependencies.auth import require_api_key
 from app.schemas import PolicyCreate, PolicyResponse, PolicyUpdate
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/policies", tags=["policies"])
+router = APIRouter(prefix="/policies", tags=["policies"], dependencies=[Depends(require_api_key)])
 
 
 def _get_active_policy(policy_id: str, db: Session) -> Policy:

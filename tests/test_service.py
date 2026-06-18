@@ -1,6 +1,7 @@
 import pytest
 from app.services.llm_classifier import LLMClassifier
-from tests.conftest import make_llm_mock
+from fastapi.testclient import TestClient
+from tests.conftest import make_llm_mock, TEST_API_KEY, override_get_db, engine, TestingSessionLocal
 
 
 # ── Group 1: Policy CRUD ──────────────────────────────────────────────────────
@@ -365,3 +366,64 @@ def test_audit_prompt_not_stored_raw(client, policy, monkeypatch):
     assert secret_prompt not in str(record)
     assert len(record["prompt_hash"]) == 64
     assert record["prompt_preview"] == secret_prompt[:200]
+
+
+# ── Group 7: Authentication ───────────────────────────────────────────────────
+
+def test_auth_blocks_missing_key(auth_client):
+    resp = auth_client.get("/policies")
+    assert resp.status_code == 401
+
+
+def test_auth_blocks_wrong_key(auth_client):
+    resp = auth_client.get("/policies", headers={"X-API-Key": "wrong-key"})
+    assert resp.status_code == 401
+
+
+def test_auth_allows_correct_key(auth_client):
+    resp = auth_client.get("/policies", headers={"X-API-Key": TEST_API_KEY})
+    assert resp.status_code == 200
+
+
+def test_auth_correct_key_full_request(auth_client, monkeypatch):
+    monkeypatch.setattr(LLMClassifier, "classify", make_llm_mock(["healthcare"]))
+
+    auth_client.post(
+        "/policies",
+        json={"id": "pol_auth", "enabled_topics": ["healthcare"], "requests_per_minute": 60},
+        headers={"X-API-Key": TEST_API_KEY},
+    )
+    resp = auth_client.post(
+        "/detect",
+        json={"prompt": "I need surgery advice", "policy_id": "pol_auth"},
+        headers={"X-API-Key": TEST_API_KEY},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["detected_topics"] == ["healthcare"]
+
+
+def test_auth_health_requires_no_key(auth_client):
+    resp = auth_client.get("/health")
+    assert resp.status_code == 200
+
+
+def test_auth_disabled_when_key_not_set(monkeypatch):
+    import app.db.session as db_session
+    import app.config as app_config
+    from app.db.models import Base as _Base
+    from app.db.session import get_db as _get_db
+    from app.main import app as _app
+
+    monkeypatch.setattr(db_session, "engine", engine)
+    monkeypatch.setattr(db_session, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(app_config, "API_KEY", "")  # no key configured
+
+    _Base.metadata.create_all(bind=engine)
+    _app.dependency_overrides[_get_db] = override_get_db
+
+    with TestClient(_app) as c:
+        resp = c.get("/policies")  # no X-API-Key header
+        assert resp.status_code == 200
+
+    _Base.metadata.drop_all(bind=engine)
+    _app.dependency_overrides.clear()

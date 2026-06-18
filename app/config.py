@@ -20,3 +20,6 @@ SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.35"))
 CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "300"))
 DEFAULT_RPM_LIMIT = int(os.getenv("DEFAULT_RPM_LIMIT", "60"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
+# Static API key for all requests. If unset, auth is skipped (local dev only).
+API_KEY = os.getenv("API_KEY", "")

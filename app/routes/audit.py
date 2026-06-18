@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AuditLog
 from app.db.session import get_db
+from app.dependencies.auth import require_api_key
 from app.schemas import AuditLogResponse, AuditQuery
 
 logger = logging.getLogger(__name__)
-router = APIRouter(tags=["audit"])
+router = APIRouter(tags=["audit"], dependencies=[Depends(require_api_key)])
 
 
 @router.get("/audit", response_model=list[AuditLogResponse])

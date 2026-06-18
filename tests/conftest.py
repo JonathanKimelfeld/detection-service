@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 from app.db.models import Base
 from app.db.session import get_db
+from app.dependencies.auth import require_api_key
 from app.main import app
 from app.services.base_classifier import ClassificationResult
 
@@ -28,6 +29,9 @@ def override_get_db():
         yield db
     finally:
         db.close()
+
+
+TEST_API_KEY = "test-secret-key-abc123"
 
 
 def make_llm_mock(topics: list[str]):
@@ -60,6 +64,42 @@ def client(monkeypatch):
     ):
         from app.services.audit import write_audit
 
+        db = TestingSessionLocal()
+        try:
+            write_audit(request_id, endpoint, prompt, policy_id, result, db, status)
+        finally:
+            db.close()
+
+    monkeypatch.setattr(
+        "app.services.classification_flow.write_audit_async", _fake_write_audit
+    )
+
+    Base.metadata.create_all(bind=engine)
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[require_api_key] = lambda: None
+
+    with TestClient(app) as c:
+        yield c
+
+    Base.metadata.drop_all(bind=engine)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def auth_client(monkeypatch):
+    """Test client with auth enforced — require_api_key is NOT bypassed.
+    Use TEST_API_KEY in the X-API-Key header to authenticate requests."""
+    import app.db.session as db_session
+    import app.config as app_config
+
+    monkeypatch.setattr(db_session, "engine", engine)
+    monkeypatch.setattr(db_session, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(app_config, "API_KEY", TEST_API_KEY)
+
+    async def _fake_write_audit(
+        request_id, endpoint, prompt, policy_id, result, status="success"
+    ):
+        from app.services.audit import write_audit
         db = TestingSessionLocal()
         try:
             write_audit(request_id, endpoint, prompt, policy_id, result, db, status)

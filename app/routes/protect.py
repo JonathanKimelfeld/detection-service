@@ -6,13 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Policy
 from app.db.session import get_db
+from app.dependencies.auth import require_api_key
 from app.dependencies.rate_limit import check_rate_limit
 from app.schemas import DetectResponse, ErrorResponse, ProtectRequest
 from app.services.classification_flow import run_classification
 from app.services.embedding_classifier import embedder
 
 logger = logging.getLogger(__name__)
-router = APIRouter(tags=["protect"])
+router = APIRouter(tags=["protect"], dependencies=[Depends(require_api_key)])
 
 
 @router.post("/protect", response_model=DetectResponse)

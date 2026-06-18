@@ -24,7 +24,7 @@
 └────────────────────────┬────────────────────────────┘
                          │
 ┌────────────────────────▼────────────────────────────┐
-│              Cache Check (SQLite, TTL 5m)            │
+│                   Cache Check (SQLite)               │
 │      key = sha256(prompt + policy_id) → early return │
 └──────────────┬─────────────────────────┬────────────┘
                │                         │
@@ -67,18 +67,17 @@ rate_limit_log   id, policy_id, timestamp
 
 ## Rate limiting
 
-Sliding window per `policy_id` — count `rate_limit_log` rows in the last 60s, 429 if over `policy.requests_per_minute`. Production would scope to `(policy_id, api_key)` once auth exists.
+Sliding window per `policy_id` — count `rate_limit_log` rows in the last 60s, 429 if over `policy.requests_per_minute`. 
 
 ## Security notes
 
-- No auth yet — biggest gap, everything is unauthenticated
 - Raw prompts not stored — only `sha256(prompt)` and a 200-char preview
 - MiniLM must be vendored locally, `local_files_only=True`, no CDN at startup
 - Silent LLM misclassification can't be fully solved here — the audit log is the hook for customers to catch it
 
 ## Future work
 
-- Auth (API key or JWT)
+- Auth (JWT)
 - Prompt chunking for inputs >512 words
 - Batch endpoint (`POST /detect/batch`)
 - PostgreSQL (schema is already compatible)

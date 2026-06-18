@@ -41,9 +41,24 @@ Startup fails if `OPENAI_API_KEY` or the model path is missing
 | `DB_PATH` | No | `./detection.db` | SQLite database file path |
 | `MINILM_MODEL_PATH` | No | `./models/all-MiniLM-L6-v2` | Local model directory |
 | `SIMILARITY_THRESHOLD` | No | `0.35` | MiniLM cosine similarity cutoff for `/protect` fast path |
-| `CACHE_TTL_SECONDS` | No | `300` | How long classification results are cached |
 | `DEFAULT_RPM_LIMIT` | No | `60` | Default per-policy rate limit (requests/minute) |
 | `LOG_LEVEL` | No | `INFO` | Logging level |
+
+## Authentication
+
+All endpoints except `/health` require an `X-API-Key` header.
+
+Set the key in `.env`:
+```
+API_KEY=your-secret-key
+```
+
+Then pass it on every request:
+```bash
+curl -H "X-API-Key: your-secret-key" http://localhost:8000/policies
+```
+
+If `API_KEY` is not set, auth is skipped — fine for local dev, not for production.
 
 ## API
 
@@ -52,22 +67,24 @@ Startup fails if `OPENAI_API_KEY` or the model path is missing
 ```bash
 # Create a policy
 curl -X POST http://localhost:8000/policies \
+  -H "X-API-Key: your-secret-key" \
   -H "Content-Type: application/json" \
   -d '{"id": "pol_acme", "enabled_topics": ["healthcare", "finance"], "requests_per_minute": 30}'
 
 # List all policies
-curl http://localhost:8000/policies
+curl -H "X-API-Key: your-secret-key" http://localhost:8000/policies
 
 # Get a policy
-curl http://localhost:8000/policies/pol_acme
+curl -H "X-API-Key: your-secret-key" http://localhost:8000/policies/pol_acme
 
 # Update a policy
 curl -X PATCH http://localhost:8000/policies/pol_acme \
+  -H "X-API-Key: your-secret-key" \
   -H "Content-Type: application/json" \
   -d '{"enabled_topics": ["healthcare"]}'
 
 # Delete a policy (soft delete)
-curl -X DELETE http://localhost:8000/policies/pol_acme
+curl -X DELETE -H "X-API-Key: your-secret-key" http://localhost:8000/policies/pol_acme
 ```
 
 ### Detection
@@ -75,12 +92,14 @@ curl -X DELETE http://localhost:8000/policies/pol_acme
 ```bash
 # /detect — LLM classification, returns all matching topics
 curl -X POST http://localhost:8000/detect \
+  -H "X-API-Key: your-secret-key" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "What are my legal rights if my insurer denies a claim?", "policy_id": "pol_acme"}'
 # → {"detected_topics": ["legal", "healthcare"]}
 
 # /protect — MiniLM fast path, returns first matching topic
 curl -X POST http://localhost:8000/protect \
+  -H "X-API-Key: your-secret-key" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "I need to review my employee termination paperwork", "policy_id": "pol_acme"}'
 # → {"detected_topics": ["hr"]}
@@ -90,13 +109,13 @@ curl -X POST http://localhost:8000/protect \
 
 ```bash
 # Query audit log
-curl "http://localhost:8000/audit?policy_id=pol_acme&limit=20"
+curl -H "X-API-Key: your-secret-key" "http://localhost:8000/audit?policy_id=pol_acme&limit=20"
 
 # Filter by endpoint and time range
-curl "http://localhost:8000/audit?endpoint=protect&from_ts=2024-01-01T00:00:00&limit=50"
+curl -H "X-API-Key: your-secret-key" "http://localhost:8000/audit?endpoint=protect&from_ts=2024-01-01T00:00:00&limit=50"
 
 # Only cache hits
-curl "http://localhost:8000/audit?cache_hit=true&limit=10"
+curl -H "X-API-Key: your-secret-key" "http://localhost:8000/audit?cache_hit=true&limit=10"
 ```
 
 ### Health
